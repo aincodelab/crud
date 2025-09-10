@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD Dinamis</title>
+
+  <!-- DataTables & jQuery -->
+  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
+  <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+  <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #4361ee;
+      --secondary: #3f37c9;
+      --success: #4cc9f0;
+      --danger: #f72585;
+      --warning: #f8961e;
+      --light: #f8f9fa;
+      --dark: #212529;
+      --gray: #6c757d;
+      --border-radius: 8px;
+      --box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+      --transition: all 0.3s ease;
+    }
+
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background:#f5f7fb; color: var(--dark); line-height:1.6; overflow-x:hidden; }
+    .container { max-width:90%; margin:20px auto; }
+
+    header { background: linear-gradient(135deg, var(--primary), var(--secondary)); color:white; padding:1rem 0; box-shadow:var(--box-shadow); }
+    .header-content { display:flex; justify-content:space-between; align-items:center; padding:0 20px; }
+    h2 { font-weight:600; font-size:1.8rem; }
+
+    .btn {
+      display:inline-flex; align-items:center; justify-content:center;
+      padding:10px 20px; border:none; border-radius:var(--border-radius);
+      cursor:pointer; font-weight:500; font-size:1rem; color:white;
+      background:var(--primary); transition:var(--transition); box-shadow:0 2px 4px rgba(0,0,0,0.15);
+    }
+    .btn:hover { background:var(--secondary); transform:translateY(-2px); box-shadow:0 4px 8px rgba(0,0,0,0.2); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); }
+    .btn-sm { padding:6px 12px; font-size:0.875rem; }
+    .btn-icon { width:36px; height:36px; padding:8px; }
+
+    .table-container { background:white; border-radius:var(--border-radius); box-shadow:var(--box-shadow); overflow-x:auto; margin-top:20px; }
+    table { width:100%; border-collapse:collapse; table-layout:fixed; }
+    th, td { padding:12px 15px; text-align:left; border-bottom:1px solid #e9ecef; word-wrap:break-word; }
+    th { background:var(--primary); color:white; font-weight:600; position:sticky; top:0; }
+    tr:nth-child(even) { background:#f8f9fa; }
+    tr:hover { background:#e9ecef; }
+
+    .child-row-content { display:flex; flex-wrap:wrap; gap:15px; padding:15px; }
+    .child-item { flex:1 0 calc(33.333% - 15px); min-width:200px; }
+    .child-label { font-weight:600; color:var(--primary); margin-bottom:5px; }
+    .child-value { padding:8px 12px; border-radius:var(--border-radius); border:1px solid #e9ecef; background:white; }
+
+    .expand-button { cursor:pointer; transition:var(--transition); }
+    .expand-button:hover { color:var(--primary); }
+
+    .modal { display:none; position:fixed; z-index:1000; left:0; top:0; width:100%; height:100%; background:rgba(0,0,0,0.5); backdrop-filter:blur(5px); }
+    .modal-content { background:white; margin:5% auto; padding:25px; border-radius:var(--border-radius); width:90%; max-width:600px; position:relative; animation:modalopen 0.4s; box-shadow:0 5px 15px rgba(0,0,0,0.3); }
+    @keyframes modalopen { from { opacity:0; transform:translateY(-60px); } to { opacity:1; transform:translateY(0); } }
+    .close { color:#aaa; float:right; font-size:28px; cursor:pointer; transition:var(--transition); }
+    .close:hover { color:var(--danger); }
+    .modal-header { margin-bottom:20px; font-size:1.5rem; font-weight:600; color:var(--primary); border-bottom:1px solid #e9ecef; padding-bottom:15px; }
+
+    .form-group { margin-bottom:20px; }
+    label { display:block; margin-bottom:8px; font-weight:500; color:var(--dark); }
+    input, select { width:100%; padding:12px; border:1px solid #e9ecef; border-radius:var(--border-radius); font-size:1rem; transition:var(--transition); }
+    input:focus, select:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px rgba(67,97,238,0.2); }
+
+    .form-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+
+    footer { margin-top:40px; padding:20px; background:white; border-top:1px solid #e9ecef; font-size:14px; color:var(--gray); text-align:center; border-radius:0 0 var(--border-radius) var(--border-radius); box-shadow:0 -2px 5px rgba(0,0,0,0.05); }
+
+    #backToTop { display:none; position:fixed; bottom:30px; right:30px; width:50px; height:50px; border-radius:50%; border:none; outline:none; background:var(--primary); color:white; font-size:20px; cursor:pointer; box-shadow:0 4px 10px rgba(0,0,0,0.2); transition:var(--transition); }
+    #backToTop:hover { background:var(--secondary); transform:translateY(-5px); }
+
+    #spinner { display:none; position:fixed; z-index:2000; top:0; left:0; width:100%; height:100%; background:rgba(255,255,255,0.8); align-items:center; justify-content:center; }
+    .rainbow { width:70px; height:70px; border:8px solid transparent; border-top:8px solid red; border-right:8px solid orange; border-bottom:8px solid blue; border-left:8px solid green; border-radius:50%; animation:spin 1s linear infinite, rainbow 4s linear infinite; }
+    @keyframes spin { 100% { transform:rotate(360deg); } }
+    @keyframes rainbow { 0%,100% { border-top-color:red; border-right-color:orange; border-bottom-color:blue; border-left-color:green; }
+      25% { border-top-color:orange; border-right-color:yellow; border-bottom-color:green; border-left-color:blue; }
+      50% { border-top-color:yellow; border-right-color:green; border-bottom-color:red; border-left-color:purple; }
+      75% { border-top-color:green; border-right-color:blue; border-bottom-color:orange; border-left-color:red; } }
+
+    @media(max-width:768px) {
+      .header-content { flex-direction:column; text-align:center; gap:15px; }
+      h2 { font-size:1.5rem; }
+      .modal-content { width:95%; margin:10% auto; padding:15px; }
+      th, td { padding:10px; font-size:14px; }
+      .btn { padding:8px 16px; font-size:0.9rem; }
+      .child-item { flex:1 0 100%; }
+      .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { text-align:center; margin-top:10px; }
+    }
+
+    @media(max-width:576px) {
+      .container { padding:10px; max-width:100%; }
+      th, td { padding:8px; font-size:12px; }
+      input, select { padding:10px; }
+      .form-actions { flex-direction:column; }
+      .btn { width:100%; margin-bottom:5px; }
+      .dataTables_wrapper .dataTables_length, .dataTables_wrapper .dataTables_filter { text-align:center; margin-bottom:10px; }
+      .dataTables_wrapper .dataTables_filter input { width:100%; margin-left:0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <h2>CRUD Dinamis</h2>
+      <button class="btn" onclick="openAddModal()"><i class="fas fa-plus"></i> Tambah Data</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div id="spinner"><div class="rainbow"></div></div>
+    <div id="output">Memuat data...</div>
+  </div>
+
+  <!-- Modal Tambah -->
+  <div id="addModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('addModal')">&times;</span>
+      <div class="modal-header">Tambah Data</div>
+      <form id="addForm"><div id="addFields"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Simpan</button>
+          <button type="button" class="btn btn-warning" onclick="closeModal('addModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Edit -->
+  <div id="editModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeModal('editModal')">&times;</span>
+      <div class="modal-header" id="editTitle">Edit Data</div>
+      <form id="editForm">
+        <input type="hidden" id="editId">
+        <div id="editFields"></div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-success">Update</button>
+          <button type="button" class="btn btn-warning" onclick="closeModal('editModal')">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <span id="log">Status: Standby</span> | <span id="duration">Durasi: - detik</span>
+  </footer>
+  <button id="backToTop" onclick="topFunction()" title="Kembali ke atas"><i class="fas fa-arrow-up"></i></button>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+    let currentFields=[], dropdownData={}, table, allData=[];
+    const hiddenColumns=[0,1,2];
+
+    // Spinner
+    const showSpinner=()=>document.getElementById("spinner").style.display="flex";
+    const hideSpinner=()=>document.getElementById("spinner").style.display="none";
+
+    // Modal
+    const openModal=id=>document.getElementById(id).style.display="block";
+    const closeModal=id=>document.getElementById(id).style.display="none";
+    const openAddModal=()=>{ renderFields("addFields"); openModal("addModal"); };
+
+    async function openEditModal(id){
+      showSpinner(); setLog("Mengambil data ID "+id);
+      const row=await fetchRow({id});
+      if(row){
+        document.getElementById("editId").value=row.IDDATA;
+        renderFields("editFields",row);
+        document.getElementById("editTitle").textContent="Edit Data (ID: "+row.IDDATA+")";
+        openModal("editModal");
+      }
+      hideSpinner();
+    }
+
+    async function fetchRow({id=null, unik=null}){
+      const payload={action:"read"}; if(id) payload.id=id; if(unik) payload.unik=unik;
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify(payload)});
+      const json=await resp.json();
+      return (json.success && json.data.length>0)?json.data[0]:null;
+    }
+
+    async function loadDropdown(){
+      showSpinner(); setLog("Memuat dropdown...");
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({action:"dropdown"})});
+      const json=await resp.json();
+      if(json.success){
+        dropdownData={};
+        json.data.forEach(r=>Object.keys(r).forEach(f=>{
+          if(!dropdownData[f]) dropdownData[f]=[];
+          if(r[f] && !dropdownData[f].includes(r[f])) dropdownData[f].push(r[f]);
+        }));
+      }
+      hideSpinner();
+    }
+
+    async function loadData(){
+      showSpinner();
+      const start=performance.now();
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({action:"read"})});
+      const json=await resp.json();
+      if(!json.success){ document.getElementById("output").textContent="Error: "+json.message; hideSpinner(); return; }
+
+      allData=json.data;
+      currentFields=Object.keys(allData[0]).filter(f=>f!=="IDDATA");
+
+      let html=`<div class="table-container"><table id="myTable" class="display" style="width:100%"><thead><tr>
+      <th></th><th>IDDATA</th>`;
+      currentFields.forEach(f=>html+=`<th>${f}</th>`);
+      html+=`<th>Aksi</th></tr></thead><tbody>`;
+      allData.forEach(r=>{
+        html+=`<tr data-id="${r.IDDATA}"><td class="expand-button" onclick="toggleChildRow(this)"><i class="fas fa-plus-circle"></i></td>
+        <td>${r.IDDATA}</td>`;
+        currentFields.forEach(f=>html+=`<td>${r[f]}</td>`);
+        html+=`<td>
+          <button class="btn btn-sm" onclick="openEditModal(${r.IDDATA})"><i class="fas fa-edit"></i> Edit</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteData(${r.IDDATA})"><i class="fas fa-trash"></i> Hapus</button>
+        </td></tr>`;
+      });
+      html+=`</tbody></table></div>`;
+      document.getElementById("output").innerHTML=html;
+
+      table=$('#myTable').DataTable({
+        responsive:{details:{type:'column',target:0}},
+        columnDefs:[
+          {className:'dt-control', orderable:false, data:null, defaultContent:'', targets:0, responsivePriority:1},
+          {visible:false, targets:hiddenColumns.map(c=>c+1)},
+          {responsivePriority:2, targets:-1}
+        ],
+        order:[[1,'asc']],
+        language:{search:"Cari:", lengthMenu:"Tampilkan _MENU_ data per halaman", info:"Menampilkan _START_ s/d _END_ dari _TOTAL_ data",
+          infoEmpty:"Menampilkan 0 s/d 0 dari 0 data",
+          paginate:{first:"Awal", last:"Akhir", next:"Lanjut", previous:"Kembali"}},
+        autoWidth:false
+      });
+
+      table.on('click','td.dt-control',function(){
+        const tr=$(this).closest('tr'); const row=table.row(tr); const id=$(tr).data('id');
+        const fullData=allData.find(d=>d.IDDATA==id); if(!fullData) return;
+
+        if(row.child.isShown()){ row.child.hide(); tr.removeClass('shown'); $(this).html('<i class="fas fa-plus-circle"></i>'); }
+        else{
+          let content='<div class="child-row-content">';
+          currentFields.forEach(f=>{ content+=`<div class="child-item"><div class="child-label">${f}</div><div class="child-value">${fullData[f]||''}</div></div>`; });
+          content+='</div>'; row.child(content).show(); tr.addClass('shown'); $(this).html('<i class="fas fa-minus-circle"></i>');
+        }
+      });
+
+      setDuration(((performance.now()-start)/1000).toFixed(2));
+      hideSpinner();
+    }
+
+    function toggleChildRow(el){
+      const tr=$(el).closest('tr'); const id=$(tr).data('id'); const fullData=allData.find(d=>d.IDDATA==id); if(!fullData) return;
+      if($(tr).hasClass('shown')){ table.row(tr).child.hide(); tr.removeClass('shown'); $(tr).find('.expand-button').html('<i class="fas fa-plus-circle"></i>'); }
+      else{ let content='<div class="child-row-content">'; currentFields.forEach(f=>content+=`<div class="child-item"><div class="child-label">${f}</div><div class="child-value">${fullData[f]||''}</div></div>`); content+='</div>'; table.row(tr).child(content).show(); tr.addClass('shown'); $(tr).find('.expand-button').html('<i class="fas fa-minus-circle"></i>'); }
+    }
+
+    function renderFields(container, row=null){
+      let html=""; currentFields.forEach(f=>{
+        const val=row?row[f]||"":"";
+        html+=`<div class="form-group"><label for="${container}_${f}">${f}:</label>`;
+        if(dropdownData[f]){
+          html+=`<select id="${container}_${f}" class="form-control">
+            ${val && !dropdownData[f].includes(val)?`<option value="${val}" selected>${val} (lama)</option>`:""}
+            ${dropdownData[f].map(opt=>`<option value="${opt}" ${opt===val?"selected":""}>${opt}</option>`).join("")}
+          </select>`;
+        } else html+=`<input type="text" id="${container}_${f}" value="${val}" class="form-control">`;
+        html+='</div>';
+      }); document.getElementById(container).innerHTML=html;
+    }
+
+    document.getElementById("addForm").addEventListener("submit",async e=>{
+      e.preventDefault(); showSpinner();
+      let formData={action:"create"}; currentFields.forEach(f=>formData[f]=document.getElementById("addFields_"+f).value.trim());
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify(formData)});
+      const json=await resp.json(); alert(json.message);
+      if(json.success){ closeModal("addModal"); await loadData(); }
+      hideSpinner();
+    });
+
+    document.getElementById("editForm").addEventListener("submit",async e=>{
+      e.preventDefault(); showSpinner();
+      const id=document.getElementById("editId").value;
+      let formData={action:"update", id}; currentFields.forEach(f=>formData[f]=document.getElementById("editFields_"+f).value.trim());
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify(formData)});
+      const json=await resp.json(); alert(json.message);
+      if(json.success){ closeModal("editModal"); await loadData(); }
+      hideSpinner();
+    });
+
+    async function deleteData(id){
+      if(!confirm("Yakin hapus data ID "+id+"?")) return;
+      showSpinner();
+      const resp=await fetch(GAS_URL,{method:"POST",body:JSON.stringify({action:"delete", id})});
+      const json=await resp.json(); alert(json.message); if(json.success) await loadData();
+      hideSpinner();
+    }
+
+    const setLog=msg=>document.getElementById("log").textContent="Status: "+msg;
+    const setDuration=sec=>document.getElementById("duration").textContent="Durasi: "+sec+" detik";
+
+    const backToTopBtn=document.getElementById("backToTop");
+    window.onscroll=()=>{ backToTopBtn.style.display=(document.body.scrollTop>100||document.documentElement.scrollTop>100)?"block":"none"; };
+    function topFunction(){ window.scrollTo({top:0,behavior:'smooth'}); }
+
+    (async()=>{ await loadDropdown(); await loadData(); })();
+  </script>
+</body>
+</html>
